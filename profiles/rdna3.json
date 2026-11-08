@@ -1,0 +1,121 @@
+{
+ "description": "Standaardprofiel van deze variant: de 1-GPU IQ3_S-instellingen van de fork nicejunjie/Strata-rdna3 (rdna3/configs/iq3-1gpu.json, productie 2026-11-02, gemeten op RX 7900 XTX + Ryzen 9 9950X3D2), letterlijk overgenomen. Weggelaten: paden die setup zelf zet (--pack, --native, --expert-profile, --mtp, --max-context, --kv, --vision), STRATA_HIPBLASLT_TUNING (xtx-config kiest de tabel), STRATA_PA_KLDS en STRATA_PF_GROUP_RES (volgens de fork-bron no-ops sinds de merge met upstream 0.2.4) en --pool-workers 12 (afgestemd op de 16 cores van de 9950X3D2; zonder de optie kiest de engine zelf voor deze CPU). @STRATA@ = de map van de fork-clone. Referentie van de fork (iq3-1gpu, rdna3/reference.json): prompt 2.436 tok/s bij 8K en 3.541 bij 32K, decode 119 / 114 tok/s. Gemeten op deze XTX (8 nov 2026, 2 rondes): prompt 2.816 / 3.668 / 3.703 tok/s bij 7,3K / 29,3K / 58,6K, decode 121,6 / 130,1 / 122,5 tok/s; kwaliteit 18/18 (needle 32K/128K, 6 codevragen). Toevoegen van ATTN_LANECELL, ATTN_MERGE_V2, TSUM, EXPDEC, MMVF_ROWS, SPEC_COST, ADAPT_LAG, CVEC_FUSE, PF_SWITCH_MIN_T en --adapt-async gaf geen winst (decode -2..-5%, 1 ronde). --adapt-decay 0.7 staat er expliciet in (= engine-standaard, die de fork gebruikt): xtx-calibrate zette 0.97, en gekalibreerde waarden (--pcie-frac 0.20, --spec-min-p 0.70, --adapt-swaps 160, --adapt-decay 0.97) gaven op deze machine decode -3..-9% (8 nov 2026, 1 ronde).",
+ "env": {
+  "STRATA_RDNA_MMVQ_WAVE": "3",
+  "STRATA_PEER_TRANSPORT": "host",
+  "STRATA_HIP_WMMA": "1",
+  "STRATA_SELECT_WMMA": "1",
+  "STRATA_SH_STREAM": "0",
+  "STRATA_PREFILL_AUTO_MAX": "32768",
+  "STRATA_PREFILL_MMQ_TILE_ROWS": "32",
+  "STRATA_GR_RDNA": "1",
+  "STRATA_GR_RDNA_Q8": "1",
+  "STRATA_RDNA_Q6K": "1",
+  "STRATA_GR_RDNA_A8": "1",
+  "STRATA_QFUSE": "1",
+  "STRATA_COMBINE_CPU": "1",
+  "STRATA_VERIFY_QDEDUP": "1",
+  "STRATA_WAIT_FUSE": "1",
+  "STRATA_ROUTE_PUBLISH": "1",
+  "STRATA_GR_INJ_UP": "1",
+  "STRATA_PF_FUSED": "1",
+  "STRATA_STAGER_RING": "64",
+  "STRATA_PREFILL_CPU_SHARE": "0.6",
+  "STRATA_PREFILL_CPU_SHARE_MAX": "4096",
+  "GPU_MAX_HW_QUEUES": "6",
+  "STRATA_GR_FUSED": "1",
+  "STRATA_GDN_HEAD": "1",
+  "STRATA_GDN_CHUNKED": "1",
+  "STRATA_GDN_CHUNK_GDV": "0",
+  "STRATA_GDN_PP": "1",
+  "STRATA_GDN_CONVL2": "1",
+  "STRATA_GDN_NOY": "1",
+  "STRATA_PF_GEMM": "1",
+  "STRATA_PF_PAD": "1",
+  "STRATA_HC_UPMIX": "1",
+  "STRATA_PF_HCDOWN": "1",
+  "STRATA_FUSE_CONVAB": "1",
+  "STRATA_HEAD_MIX_MULTI": "1",
+  "STRATA_PA_FAST": "1",
+  "STRATA_PF_F16": "2",
+  "STRATA_PREFILL_RING": "192",
+  "STRATA_KV_HOST_DMA": "1",
+  "STRATA_ADAPT_OVERLAP": "1",
+  "STRATA_TOPK_SPLIT_MIN": "98304",
+  "STRATA_QSA_ROWS": "1",
+  "STRATA_ENGINE_NICE": "0"
+ },
+ "args": [
+  [
+   "--prefill",
+   "auto"
+  ],
+  [
+   "--spec",
+   "4"
+  ],
+  [
+   "--spec-min-p",
+   "0.5"
+  ],
+  [
+   "--ple-io",
+   "direct"
+  ],
+  [
+   "--stats"
+  ],
+  [
+   "--expert-cache",
+   "auto"
+  ],
+  [
+   "--ple-row-cache",
+   "1048576"
+  ],
+  [
+   "--conversation-cache-mib",
+   "8192"
+  ],
+  [
+   "--conversation-cache-slots",
+   "8"
+  ],
+  [
+   "--mtp-draft-vocab",
+   "@STRATA@/rdna3/draft_vocab_zh60k.bin"
+  ],
+  [
+   "--kv-resident",
+   "32768"
+  ],
+  [
+   "--pcie-frac",
+   "0"
+  ],
+  [
+   "--vram-reserve-mib",
+   "512"
+  ],
+  [
+   "--mtp-q4",
+   "all"
+  ],
+  [
+   "--mtp-window",
+   "4096"
+  ],
+  [
+   "--adapt-every",
+   "1"
+  ],
+  [
+   "--adapt-swaps",
+   "32"
+  ],
+  [
+   "--adapt-decay",
+   "0.7"
+  ]
+ ]
+}

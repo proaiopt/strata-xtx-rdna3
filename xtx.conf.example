@@ -1,0 +1,60 @@
+# strata-xtx-rdna3 - instellingen. Wordt bij de eerste installatie gekopieerd naar /etc/strata-xtx-rdna3/xtx.conf.
+# Variant op de fork nicejunjie/Strata-rdna3 (RX 7900 XTX / gfx1100: rocWMMA-promptattentie en QSA-selectie, RDNA3-MMVQ,
+# K-quant-MMQ; basis Niko1221/Strata). ROCm: de TheRock-wheel waarmee de fork gemeten is (7.10.0a20251120, gfx110X-dgpu).
+# Eigen map, eigen .venv, eigen service (strata-xtx-rdna3), dezelfde modelbestanden en dezelfde poort als de andere
+# varianten. Er draait er altijd maar één. Wisselen:
+#   systemctl disable --now strata-xtx-rdna3 && systemctl enable --now strata-xtx-rocm714   (en omgekeerd)
+# Shell-syntax (wordt ge-"source"d door de scripts). Alles hier heeft een werkende standaardwaarde.
+
+# --- waar alles staat --------------------------------------------------------------------------------
+STRATA_DIR=/opt/ai/strata-rdna3           # git clone van de fork (branch "xtx" = fork + onze patches)
+                                          # een oude zip-installatie hier wordt eerst opzij gezet (<map>.pre-xtx-<datum>)
+DATA_DIR=/opt/ai/Strata-data             # modellen, packs, MTP (70-120 GB); = setup's standaard naast /opt/ai/strata,
+                                          # dus een eerder gedownload model wordt hergebruikt
+#XTX_DIR=/opt/ai/strata-xtx-rdna3        # deze overlay; standaard: de map waar de scripts staan
+SERVICE_USER=strata                       # de engine draait als deze gebruiker (lid van render + video)
+
+# --- upstream ----------------------------------------------------------------------------------------
+UPSTREAM_URL=https://github.com/nicejunjie/Strata-rdna3.git   # de fork; die volgt zelf Niko1221/Strata
+UPSTREAM_BRANCH=main
+KEEP_GOOD_TAGS=10                         # zoveel xtx-good-* tags (rollback-punten) blijven bewaard
+
+# --- model (zie docs/MODELS.md van upstream) -----------------------------------------------------------
+# IQ3_S: het model waarvoor profiel rdna3 (de 1-GPU-instellingen van de fork) gemaakt is; past ruim in 90+ GB.
+# Alternatief met meer kwaliteit: FAMILY=unsloth MODEL=UD-IQ4_XS (~72 GB RAM) of UD-Q4_K_XL (~88 GB RAM, LXC >= 104 GB).
+FAMILY=qwen                               # qwen | swift | coder | unsloth
+MODEL=IQ3_S                               # Q2_0 | IQ2_XS | IQ3_XXS | IQ3_S | UD-IQ4_XS | UD-Q4_K_XL ...
+CONTEXT=262144
+KV=int8                                   # int8 | q4_0 | k8v4
+VISION=cpu                                # no | cpu   (AMD leest beelden alleen via de CPU-encoder)
+
+# --- server ------------------------------------------------------------------------------------------
+HOST=0.0.0.0                              # headless LXC: bereikbaar vanaf het LAN
+PORT=8080
+API_KEY=                                  # leeg = geen sleutel; vul iets in om clients een sleutel te laten meesturen
+
+# --- tuning ------------------------------------------------------------------------------------------
+PROFILE=rdna3                             # rdna3 = de 1-GPU IQ3_S-instellingen van de fork (zie profiles/*.json)
+AUTO_TUNE=yes                             # eigen hipBLASLt-tabel maken bij installatie en na een ROCm-wissel
+AUTO_CALIBRATE=yes                        # Niko's decode-kalibratie (--calibrate) bij installatie, als die er nog niet is (15-30 min)
+VRAM_RESERVE_MIB=512                      # alleen voor profielen zonder --vram-reserve-mib (rdna3 zet zelf 832)
+# Geheugenplafond voor de engine. Proxmox-LXC ziet zijn eigen limiet vaak niet (upstream DETAILS.md: MemAvailable
+# 25 GiB terwijl er 1 GiB over was). auto = MemTotal van de container min 2 GiB; 0 = niet zetten.
+MEMORY_LIMIT_MIB=auto
+RESIDENT_HEADROOM_GIB=                    # leeg = upstream-standaard (4); zie AMD_HIP.md "lend-coverage line"
+# De fork leest de experts uit één bestand (pack/experts.bin, IQ3_S 50 GB extra op schijf; rdna3/README.md stap 4).
+# auto = alleen als er (grootte + 20 GiB) vrij is, anders uit de GGUF zoals setup standaard doet | yes = verplicht | no
+EXPERTS_BIN=auto
+
+# --- build -------------------------------------------------------------------------------------------
+BUILD_JOBS=                               # leeg = alle cores van de container (patch 0001)
+EXTRA_CMAKE_ARGS=                         # bv. "-DSTRATA_ORCA_Q4KS_MMQ=ON" (patch 0001)
+# ROCm: leeg = setup's geteste TheRock-wheels in .venv (geen sudo, ~10 GB). Een eigen versie/index kan, maar dan
+# moet er een hipBLASLt-tabel bij die versie horen (xtx-tune-hipblaslt maakt er een).
+ROCM_VERSION=                             # leeg = setup's versie (7.10.0a20251120, waarmee de fork gemeten is)
+ROCM_INDEX=                               # leeg = setup's index voor gfx1100 (gfx110X-dgpu)
+
+# --- updates -----------------------------------------------------------------------------------------
+UPDATE_SMOKE_TIMEOUT=900                  # seconden die een nieuwe build krijgt om te laden en "Paris" te antwoorden
+UPGRADE_OS_PACKAGES=yes                   # xtx-update draait eerst xtx-tools (apt upgrade van de toolchain)
+GIT_PPA=yes                               # Ubuntu: git uit ppa:git-core/ppa (nieuwste stabiele git)
