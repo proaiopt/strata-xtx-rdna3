@@ -1,0 +1,28 @@
+[Unit]
+Description=Avalon + Qwen4-35B-A3B op RX 7900 XTX
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=avalon
+Group=avalon
+SupplementaryGroups=render video
+Environment=AVX_CONF=/etc/avalon-xtx-rdna3/avx.conf
+WorkingDirectory=/opt/ai/Avalon-data
+ExecStart=/bin/bash /opt/ai/avalon-xtx-rdna3/bin/avx-serve.sh
+# de engine page-lockt tientallen GB voor de GPU
+LimitMEMLOCK=infinity
+LimitNOFILE=1048576
+# nooit swappen: de kernel laat de experts staan (zoals Avalon's eigen launcher)
+MemorySwapMax=0
+TimeoutStopSec=30
+TimeoutStartSec=60
+KillSignal=SIGTERM
+Restart=on-failure
+RestartSec=15
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

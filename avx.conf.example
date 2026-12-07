@@ -1,0 +1,53 @@
+# avalon-xtx-rdna3 - instellingen. Wordt bij de eerste installatie gekopieerd naar /etc/avalon-xtx-rdna3/avx.conf.
+# Avalon (freriadoc/Avalon, snelle llama.cpp-fork) met Qwen4-35B-A3B op een RX 7900 XTX (gfx1100), ROCm 10.2.0 (tarball).
+# Eigen map, eigen build, eigen service (avalon-xtx-rdna3), dezelfde poort als de Strata-varianten. Er draait er altijd maar één.
+# Shell-syntax (wordt ge-"source"d door de scripts). Alles hier heeft een werkende standaardwaarde.
+
+# --- waar alles staat --------------------------------------------------------------------------------
+AVALON_DIR=/opt/ai/avalon                 # git clone van Avalon; build in <map>/build
+DATA_DIR=/opt/ai/Avalon-data              # modellen (~39 GiB); submap per model-repo
+SERVICE_USER=avalon                       # de server draait als deze gebruiker (lid van render + video)
+ROCM_DIR=/opt/rocm-10.2                   # hier wordt AMD's ROCm 10.2.0-tarball uitgepakt (geen apt-repo, geen wheels)
+ROCM_URL=https://stable.repo.amd.com/rocm/core/tarball/therock-dist-linux-gfx110X-all-10.2.0.tar.gz
+AMDGPU_TARGETS=gfx1100
+
+# --- upstream ----------------------------------------------------------------------------------------
+UPSTREAM_URL=https://github.com/freriadoc/Avalon.git
+UPSTREAM_REF=main                         # branch, tag of commit. "main" = altijd de nieuwste (avx-update haalt die binnen). Vast zetten kan met een tag, bv. qwen4-fixes-2026-12-05
+KEEP_GOOD_TAGS=10                         # zoveel avx-good-* tags (rollback-punten) blijven bewaard
+
+# --- model: Qwen4-35B-A3B (Avalon-quantisatie IQ4_K/IQ5_K, 3 delen) + ggml-org's Q8_0 MTP-head ---------------------
+MODEL_REPO=freriadoc/Qwen4-35B-A3B-Avalon-GGUF
+MAIN_GGUF=Qwen4-35B-A3B-Avalon-IQ4K-00001-of-00003.gguf     # alleen deel 1 opgeven; de rest laadt mee
+MTP_REPO=ggml-org/Qwen4-35B-A3B-GGUF
+MTP_GGUF=mtp-Qwen4-35B-A3B-Q8_0.gguf      # de BF16-head crasht bij laden (release-notes)
+# Afbeeldingen (vision): Unsloth's mmproj-F16 voor Qwen4 (0,9 GB; zoals Avalon het voor Qwen3.8 doet), encoder op de CPU zodat het VRAM bij de expert-cache blijft.
+# Avalon test beeldinvoer alleen met Qwen3.8. De server laadt de mmproj met Qwen4 wel (te zien in het log); een afbeelding sturen is niet getest.
+# Werkt het niet of wil je het niet: VISION=no.
+VISION=yes                                # yes | no
+MMPROJ_REPO=unsloth/Qwen4-35B-A3B-GGUF
+MMPROJ=mmproj-F16.gguf
+MODEL_GIB=39                              # voor de schijfcontrole
+DISK_GIB=44
+
+# --- server (zoals op de modelkaart / in Avalon's install.sh voor Qwen4) -----------------------------------------
+HOST=0.0.0.0                              # headless LXC: bereikbaar vanaf het LAN
+PORT=8080
+API_KEY=                                  # leeg = geen sleutel
+CONTEXT=524288                            # 512k getest: kwaliteit goed tot 405K, snelheid gelijk (Avalon zelf test alleen 256k)
+BATCH=32768
+UBATCH=32768
+KV_K=q8_0
+KV_V=q4_0
+SPEC_DRAFT_N_MAX=2                        # Qwen4's MTP-head: 2 draft-tokens is het best (release-notes)
+UBATCH_DRAFT=1024
+MOE_CACHE_MIN_EXPERT_KB=256               # env GGML_CUDA_MOE_CACHE_MIN_EXPERT_KB (Avalon's install.sh zet 256 voor Qwen4)
+EXTRA_ARGS=""                             # extra llama-server-opties, bv. "-c 131072"
+
+# --- build -------------------------------------------------------------------------------------------
+BUILD_JOBS=                               # leeg = alle cores van de container
+
+# --- updates -----------------------------------------------------------------------------------------
+UPDATE_SMOKE_TIMEOUT=900                  # seconden die een nieuwe build krijgt om te laden en "Paris" te antwoorden
+UPGRADE_OS_PACKAGES=yes                   # avx-update draait eerst avx-tools
+GIT_PPA=yes                               # Ubuntu: git uit ppa:git-core/ppa

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# strata-xtx: één commando in een SCHONE container; installeert en meet alles zelf (als losse service 'xtx-install').
-#   apt-get update -qq && apt-get install -y -qq curl ca-certificates && curl -fsSL https://raw.githubusercontent.com/proaiopt/strata-xtx-rdna3/HEAD/install.sh | bash
+# avalon-xtx: één commando in een SCHONE container; installeert en meet alles zelf (als losse service 'avx-install').
+#   apt-get update -qq && apt-get install -y -qq curl ca-certificates && curl -fsSL https://raw.githubusercontent.com/proaiopt/avalon-xtx-rdna3/HEAD/install.sh | bash
 # Voorwaarde: memlock van de container staat op unlimited (eenmalig op de host, zie host/set-memlock.sh).
-# Sluit je het venster, dan gaat de installatie door. Log: /var/log/xtx-install.log. Opnieuw uitvoeren is veilig.
+# Sluit je het venster, dan gaat de installatie door. Log: /var/log/avx-install.log. Opnieuw uitvoeren is veilig.
 set -u
-REPO=https://github.com/proaiopt/strata-xtx-rdna3.git
-DIR=/opt/ai/strata-xtx-rdna3
-LOG=/var/log/xtx-install.log
+REPO=https://github.com/proaiopt/avalon-xtx-rdna3.git
+DIR=/opt/ai/avalon-xtx-rdna3
+LOG=/var/log/avx-install.log
 die() { echo "FOUT: $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die "draai als root"
 if [ -d /etc/pve ] && command -v pveversion >/dev/null 2>&1; then die "dit is de Proxmox-host: draai dit in de container"; fi
@@ -16,9 +16,9 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq </dev/null && apt-get install -y -qq git ca-certificates </dev/null >/dev/null || die "apt mislukte"
 if [ -d "$DIR/.git" ]; then git -C "$DIR" pull -q --ff-only </dev/null || die "git pull mislukte"
 else git clone -q "$REPO" "$DIR" </dev/null || die "git clone mislukte"; fi
-systemctl stop xtx-install 2>/dev/null; systemctl reset-failed xtx-install 2>/dev/null
+systemctl stop avx-install 2>/dev/null; systemctl reset-failed avx-install 2>/dev/null
 echo "=== start $(date -Is)" >> "$LOG"
-systemd-run --unit=xtx-install --collect -p StandardOutput=append:"$LOG" -p StandardError=append:"$LOG" \
-  /bin/bash "$DIR/bin/xtx-auto.sh" </dev/null || die "starten mislukte"
-echo "installatie + meting gestart. Log volgen (Ctrl+C stopt alleen het meekijken). Klaar = regel 'AUTO KLAAR'."
+systemd-run --unit=avx-install --collect -p StandardOutput=append:"$LOG" -p StandardError=append:"$LOG" \
+  /bin/bash "$DIR/bin/avx-auto.sh" </dev/null || die "starten mislukte"
+echo "installatie gestart. Log volgen (Ctrl+C stopt alleen het meekijken). Klaar = regel 'AUTO KLAAR'."
 exec tail -n +1 -f "$LOG"

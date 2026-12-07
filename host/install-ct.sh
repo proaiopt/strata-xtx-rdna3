@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# strata-xtx: volledig automatische installatie, te starten op de PROXMOX-HOST:
+# avalon-xtx: volledig automatische installatie, te starten op de PROXMOX-HOST:
 #   bash install-ct.sh CTID
 # Doet: memlock-regel in de LXC-config zetten (staat boven elke [sectie]), container (her)starten als dat nodig is,
-# de overlay in de container clonen, en daar de installatie + meting starten (xtx-auto.sh, als service 'xtx-install').
+# de overlay in de container clonen, en daar de installatie starten (avx-auto.sh, als service 'avx-install').
 # Draait de installatie los van deze terminal: sluit je de terminal, dan gaat hij door. Log in de container:
-# /var/log/xtx-install.log. Opnieuw uitvoeren is veilig.
+# /var/log/avx-install.log. Opnieuw uitvoeren is veilig.
 CT=${1:-}
-REPO=${XTX_REPO:-https://github.com/proaiopt/strata-xtx-rdna3.git}
-DIR=/opt/ai/strata-xtx-rdna3
+REPO=${AVX_REPO:-https://github.com/proaiopt/avalon-xtx-rdna3.git}
+DIR=/opt/ai/avalon-xtx-rdna3
 die() { echo "FOUT: $*" >&2; exit 1; }
 command -v pct >/dev/null 2>&1 || die "pct niet gevonden: dit script draait op de Proxmox-host"
 [[ "$CT" =~ ^[0-9]+$ ]] || die "gebruik: bash install-ct.sh CTID"
@@ -31,14 +31,14 @@ echo "overlay in container $CT ophalen"
 pct exec "$CT" -- bash -c "export DEBIAN_FRONTEND=noninteractive; apt-get update -qq && apt-get install -y -qq git ca-certificates >/dev/null && if [ -d $DIR/.git ]; then git -C $DIR pull -q --ff-only; else git clone -q $REPO $DIR; fi" \
   || die "overlay ophalen mislukte"
 
-echo "installatie + meting starten (service xtx-install in de container)"
-pct exec "$CT" -- bash -c "systemctl stop xtx-install 2>/dev/null; systemctl reset-failed xtx-install 2>/dev/null; echo \"=== start \$(date -Is)\" >> /var/log/xtx-install.log; systemd-run --unit=xtx-install --collect -p StandardOutput=append:/var/log/xtx-install.log -p StandardError=append:/var/log/xtx-install.log /bin/bash $DIR/bin/xtx-auto.sh" \
+echo "installatie starten (service avx-install in de container)"
+pct exec "$CT" -- bash -c "systemctl stop avx-install 2>/dev/null; systemctl reset-failed avx-install 2>/dev/null; echo \"=== start \$(date -Is)\" >> /var/log/avx-install.log; systemd-run --unit=avx-install --collect -p StandardOutput=append:/var/log/avx-install.log -p StandardError=append:/var/log/avx-install.log /bin/bash $DIR/bin/avx-auto.sh" \
   || die "starten mislukte"
 
 echo "log volgen (Ctrl+C stopt alleen het meekijken; de installatie gaat door). Klaar = regel 'AUTO KLAAR'."
-pct exec "$CT" -- tail -n +1 -f /var/log/xtx-install.log &
+pct exec "$CT" -- tail -n +1 -f /var/log/avx-install.log &
 T=$!
 trap 'kill $T 2>/dev/null' EXIT
-while pct exec "$CT" -- systemctl is-active -q xtx-install; do sleep 20; done
+while pct exec "$CT" -- systemctl is-active -q avx-install; do sleep 20; done
 sleep 3
-echo "installatie-service klaar: $(pct exec "$CT" -- systemctl show xtx-install -p Result --value 2>/dev/null)"
+echo "installatie-service klaar: $(pct exec "$CT" -- systemctl show avx-install -p Result --value 2>/dev/null)"

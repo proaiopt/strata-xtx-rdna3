@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# strata-xtx: draai dit op de PROXMOX-HOST, eenmalig per container:  bash set-memlock.sh CTID
-# Zonder bestand (zelfde werking, voor CT 103), plakken als root op de host:
-#   grep -q '^lxc.prlimit.memlock' /etc/pve/lxc/103.conf || sed -i '1i lxc.prlimit.memlock: unlimited' /etc/pve/lxc/103.conf
+# avalon-xtx: draai dit op de PROXMOX-HOST, eenmalig per container:  bash set-memlock.sh CTID
+# Zonder bestand (zelfde werking), plakken als root op de host (vervang CTID):
+#   grep -q '^lxc.prlimit.memlock' /etc/pve/lxc/CTID.conf || sed -i '1i lxc.prlimit.memlock: unlimited' /etc/pve/lxc/CTID.conf
 # Zet alleen de regel 'lxc.prlimit.memlock: unlimited' bovenaan de LXC-config (boven elke [sectie]). Kan terwijl de
 # container uit staat; de regel werkt vanaf de volgende start. Geen stop/start, geen snapshot. Installeert niets op de host.
 CT=${1:-}
