@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# avalon-xtx: één commando in een SCHONE container; installeert en meet alles zelf (als losse service 'avx-install').
+# avalon-xtx: één commando in een SCHONE container; installeert alles zelf en doet een korte meting (als losse service 'avx-install').
 #   apt-get update -qq && apt-get install -y -qq curl ca-certificates && curl -fsSL https://raw.githubusercontent.com/proaiopt/avalon-xtx-rdna3/HEAD/install.sh | bash
 # Voorwaarde: memlock van de container staat op unlimited (eenmalig op de host, zie host/set-memlock.sh).
 # Sluit je het venster, dan gaat de installatie door. Log: /var/log/avx-install.log. Opnieuw uitvoeren is veilig.
